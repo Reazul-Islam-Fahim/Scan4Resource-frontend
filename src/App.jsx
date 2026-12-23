@@ -189,6 +189,7 @@ export default function App() {
               report={report}
               items={session.items}
               job={session.job}
+              scanId={session.id}
               title={title}
               startedAt={session.startedAt}
               save={save}
