@@ -2,16 +2,17 @@ import { useCallback, useEffect, useState } from 'react'
 import { formatChf, formatQty, formatTonnes } from '../lib/format'
 import { buildReportPdf, downloadBlob, sharePdf } from '../lib/pdf'
 import { METHOD_NOTE } from '../lib/impact'
-import { ChevronRight, CubeIcon, DocIcon, DownloadIcon, EyeIcon, ImagesIcon, InfoIcon, LeafIcon, ShareIcon, ShopIcon } from './Icons'
+import { ChevronRight, BuildingIcon, CubeIcon, DocIcon, DownloadIcon, EyeIcon, ImagesIcon, InfoIcon, LeafIcon, ShareIcon, ShopIcon } from './Icons'
 import MaskPreview from './MaskPreview'
 import MaterialImage from './MaterialImage'
 import PageHeader from './PageHeader'
 import ModelPreview from './ModelPreview'
 import PdfPreview from './PdfPreview'
+import SwissInvSheet from './SwissInvSheet'
 
-export default function Report({ report, items, job, title, startedAt, save, onRetrySave, onBack, onNext }) {
+export default function Report({ report, items, job, scanId, title, startedAt, save, onRetrySave, onBack, onNext }) {
   const [exporting, setExporting] = useState(false)
-  const [viewing, setViewing] = useState(null) // { kind: 'pdf', pdf } | { kind: 'model' } | { kind: 'masks' }
+  const [viewing, setViewing] = useState(null) // { kind: 'pdf', pdf } | { kind: 'model' } | { kind: 'masks' } | { kind: 'swiss-inv' }
   const [notice, setNotice] = useState('')
   const [showSaved, setShowSaved] = useState(true)
 
@@ -120,6 +121,21 @@ export default function Report({ report, items, job, title, startedAt, save, onR
           onPreview={() => withPdf((pdf) => setViewing({ kind: 'pdf', pdf }))}
           onDownload={() => withPdf((pdf) => downloadBlob(pdf.blob, pdf.name))}
         />
+        <li className={`download-row${report.isSample ? ' download-off' : ''}`}>
+          <span className="download-icon">
+            <BuildingIcon />
+          </span>
+          <span className="download-text">
+            <strong>Swiss-Inv inventory</strong>
+            <span>{report.isSample ? 'Available when a scan has detected items' : 'Excel file in the Swiss standard for reusable parts'}</span>
+          </span>
+          <span className="download-actions">
+            <button type="button" className="chip-btn" onClick={() => setViewing({ kind: 'swiss-inv' })} disabled={report.isSample}>
+              <DownloadIcon />
+              Download as Swiss-Inv
+            </button>
+          </span>
+        </li>
         <FileRow
           icon={<CubeIcon />}
           name="3D model"
@@ -168,6 +184,19 @@ export default function Report({ report, items, job, title, startedAt, save, onR
       </div>
 
       {viewing?.kind === 'pdf' && <PdfPreview pdf={viewing.pdf} onClose={closeViewer} />}
+      {viewing?.kind === 'swiss-inv' && (
+        <SwissInvSheet
+          items={items}
+          job={job}
+          scanId={scanId}
+          title={title}
+          onClose={closeViewer}
+          onDone={() => {
+            setViewing(null)
+            setNotice('Swiss-Inv file downloaded')
+          }}
+        />
+      )}
       {viewing?.kind === 'model' && <ModelPreview src={job.model} onClose={closeViewer} />}
       {viewing?.kind === 'masks' && <MaskPreview frames={job.maskFrames} zip={job.masks} onClose={closeViewer} />}
     </section>
